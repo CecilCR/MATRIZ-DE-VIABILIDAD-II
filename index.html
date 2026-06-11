@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matriz de Viabilidad Corporativa</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --azul:#1E3A5F;--azul-med:#2B5280;--azul-claro:#EAF1FB;--azul-borde:#B5D4F4;
+    --verde:#0F6E56;--verde-claro:#E1F5EE;--verde-borde:#9FE1CB;
+    --ambar:#BA7517;--ambar-claro:#FAEEDA;--ambar-borde:#FAC775;
+    --rojo:#A32D2D;--rojo-claro:#FCEBEB;--rojo-borde:#F7C1C1;
+    --gris-oscuro:#2C2C2A;--gris-med:#5F5E5A;--gris-claro:#F1EFE8;--gris-borde:#D3D1C7;
+    --purpura:#3C3489;--purpura-claro:#EEEDFE;--purpura-borde:#CECBF6;
+    --blanco:#FFFFFF;--fondo:#F7F6F3;
+    --radio:10px;--radio-lg:14px;
+    --sombra:0 1px 4px rgba(0,0,0,0.07);
+  }
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--fondo);color:var(--gris-oscuro);min-height:100vh;padding:0}
+
+  .header{background:var(--azul);padding:2rem 2.5rem 1.5rem;color:#fff;display:flex;justify-content:space-between;align-items:center;}
+  .header-content{flex:1}
+  .header-eyebrow{font-size:11px;letter-spacing:0.12em;text-transform:uppercase;opacity:0.65;margin-bottom:6px}
+  .header-title{font-size:22px;font-weight:600;line-height:1.3;margin-bottom:4px}
+  .header-sub{font-size:13px;opacity:0.7}
+  .header-actions{display:flex;gap:8px;align-items:center}
+  .btn-header{background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;transition:all 0.2s}
+  .btn-header:hover{background:rgba(255,255,255,0.25)}
+  .status-indicator{font-size:12px;color:rgba(255,255,255,0.9);padding:0 10px;font-weight:500}
+
+  .stepper{background:var(--azul-med);padding:0 2.5rem;display:flex;gap:0;overflow-x:auto}
+  .step-btn{flex:1;min-width:80px;padding:12px 8px 10px;text-align:center;font-size:11px;color:#FFFFFF;cursor:pointer;border-bottom:3px solid transparent;transition:all 0.2s;white-space:nowrap;font-weight:500}
+  .step-btn:hover{color:#FFFFFF;background:rgba(255,255,255,0.08);border-bottom-color:rgba(255,255,255,0.4)}
+  .step-btn.active{color:#FFFFFF;border-bottom-color:#FFFFFF;font-weight:600;background:rgba(255,255,255,0.05)}
+  .step-btn.done{color:rgba(255,255,255,0.8);border-bottom-color:rgba(255,255,255,0.2)}
+  .step-num{display:block;font-size:16px;font-weight:600;margin-bottom:2px}
+
+  .main{max-width:820px;margin:0 auto;padding:2rem 2rem 4rem}
+
+  .card{background:var(--blanco);border-radius:var(--radio-lg);border:1px solid var(--gris-borde);padding:1.5rem;margin-bottom:1rem;box-shadow:var(--sombra)}
+  .card-title{font-size:15px;font-weight:600;color:var(--azul);margin-bottom:4px}
+  .card-desc{font-size:13px;color:var(--gris-med);margin-bottom:1.25rem;line-height:1.6}
+
+  label.lbl{font-size:12px;font-weight:500;color:var(--gris-med);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em}
+  label.lbl.required::after{content:' *';color:var(--rojo)}
+  input[type=text],textarea,select{width:100%;padding:9px 12px;font-size:14px;color:var(--gris-oscuro);background:var(--blanco);border:1px solid var(--gris-borde);border-radius:var(--radio);font-family:inherit}
+  input[type=text]:focus,textarea:focus,select:focus{outline:none;border-color:var(--azul-med);box-shadow:0 0 0 3px rgba(43,82,128,0.1)}
+  textarea{min-height:64px;resize:vertical;line-height:1.6}
+  .field{margin-bottom:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .field-error{font-size:11px;color:var(--rojo);margin-top:4px;display:none}
+  .field.has-error .field-error{display:block}
+
+  .panel{display:none}
+  .panel.active{display:block}
+
+  .crit-catalog{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .crit-chip{border:1px solid var(--gris-borde);border-radius:var(--radio);padding:10px 12px;cursor:pointer;transition:all 0.15s;background:var(--blanco)}
+  .crit-chip:hover{border-color:var(--azul-borde);background:var(--azul-claro)}
+  .crit-chip.selected{border-color:var(--azul-med);background:var(--azul-claro)}
+  .crit-chip-name{font-size:13px;font-weight:600;color:var(--gris-oscuro);margin-bottom:2px}
+  .crit-chip-desc{font-size:11px;color:var(--gris-med);line-height:1.4}
+  .crit-selected-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .crit-selected-item{display:grid;grid-template-columns:1fr 80px 28px;gap:8px;align-items:center;background:var(--azul-claro);border:1px solid var(--azul-borde);border-radius:var(--radio);padding:8px 12px}
+  .crit-name-tag{font-size:13px;font-weight:500;color:var(--azul)}
+  .peso-input{text-align:right;padding:6px 8px;font-size:13px;font-weight:600;width:100%}
+  .crit-remove{background:none;border:none;cursor:pointer;color:var(--gris-med);font-size:16px;padding:0;line-height:1;transition:color 0.15s}
+  .crit-remove:hover{color:var(--rojo)}
+  .peso-feedback{font-size:12px;font-weight:500;text-align:right;margin-top:6px;padding:4px 12px;border-radius:var(--radio);display:inline-block;float:right}
+  .peso-ok{background:var(--verde-claro);color:var(--verde)}
+  .peso-err{background:var(--rojo-claro);color:var(--rojo)}
+
+  .eval-intro{background:var(--ambar-claro);border:1px solid var(--ambar-borde);border-radius:var(--radio);padding:12px 14px;margin-bottom:14px;font-size:13px;color:var(--ambar);line-height:1.6}
+  .eval-intro strong{font-weight:600;display:block;margin-bottom:3px;color:var(--gris-oscuro)}
+  .scale-legend{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .scale-chip{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500}
+  .sc1{background:#FCEBEB;color:#A32D2D}
+  .sc2{background:#FAECE7;color:#993C1D}
+  .sc3{background:#FAEEDA;color:#BA7517}
+  .sc4{background:#E1F5EE;color:#0F6E56}
+  .sc5{background:#EEEDFE;color:#3C3489}
+
+  .eval-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+  .eval-table th{background:var(--azul);color:#fff;padding:9px 10px;text-align:left;font-weight:500;font-size:12px}
+  .eval-table td{padding:9px 10px;border-bottom:1px solid var(--gris-borde);vertical-align:middle}
+  .eval-table tr:last-child td{border-bottom:none}
+  .eval-table tr:nth-child(even) td{background:#FAFAF8}
+  .score-sel{width:60px;text-align:center;padding:5px;font-size:13px;font-weight:500}
+  .final-cell{text-align:center;font-size:16px;font-weight:700}
+  .idea-badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;margin-right:4px}
+  .badge-a{background:var(--purpura-claro);color:var(--purpura)}
+  .badge-b{background:var(--verde-claro);color:var(--verde)}
+  .badge-c{background:var(--ambar-claro);color:var(--ambar)}
+  .eval-card-wrap{display:none}
+  .eval-card{border:1px solid var(--gris-borde);border-radius:var(--radio);padding:12px;margin-bottom:10px;background:var(--blanco)}
+  .eval-card-title{font-size:13px;font-weight:600;color:var(--gris-oscuro);margin-bottom:10px}
+  .eval-card-row{display:grid;grid-template-columns:1fr 76px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--gris-claro)}
+  .eval-card-row:last-of-type{border-bottom:none}
+  .eval-card-crit{font-size:12px;color:var(--gris-med);line-height:1.35}
+  .eval-card-total{display:flex;justify-content:space-between;align-items:center;background:var(--gris-claro);border-radius:var(--radio);padding:8px 10px;margin-top:10px;font-size:13px;font-weight:600}
+
+  .result-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .result-label{width:130px;font-size:13px;font-weight:500;flex-shrink:0}
+  .result-bar-bg{flex:1;height:10px;background:var(--gris-claro);border-radius:5px;overflow:hidden}
+  .result-bar{height:100%;border-radius:5px;transition:width 0.6s ease}
+  .bar-col-a{background:var(--purpura)}
+  .bar-col-b{background:var(--verde)}
+  .bar-col-c{background:var(--ambar)}
+  .result-score{width:44px;font-size:13px;font-weight:700;text-align:right;flex-shrink:0}
+  .winner-badge{font-size:11px;background:var(--verde-claro);color:var(--verde);padding:2px 8px;border-radius:20px;font-weight:600;margin-left:4px}
+
+  .pitch-block{border-left:3px solid var(--azul-borde);padding-left:14px;margin-bottom:14px}
+  .pitch-label{font-size:12px;font-weight:600;color:var(--azul);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:5px}
+
+  .int-header{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:6px}
+  .int-header span{font-size:11px;font-weight:600;color:var(--gris-med);text-transform:uppercase;letter-spacing:0.06em}
+  .int-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}
+  .int-idea-name{padding:9px 12px;font-size:13px;font-weight:500;color:var(--gris-med);background:var(--gris-claro);border:1px solid var(--gris-borde);border-radius:var(--radio)}
+
+  .ae-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--gris-borde)}
+  .ae-row:last-child{border-bottom:none}
+  .ae-label{font-size:13px;color:var(--gris-oscuro)}
+  .ae-desc{font-size:11px;color:var(--gris-med)}
+  .stars{display:flex;gap:4px}
+  .star{font-size:20px;cursor:pointer;color:var(--gris-borde);transition:color 0.1s;user-select:none}
+  .star.on{color:#EF9F27}
+
+  .nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gris-borde)}
+  .btn{padding:8px 20px;border-radius:var(--radio);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--gris-borde);background:var(--blanco);color:var(--gris-oscuro);font-family:inherit}
+  .btn:hover{background:var(--gris-claro);border-color:var(--gris-med)}
+  .btn-primary{background:var(--azul);color:#fff;border-color:var(--azul)}
+  .btn-primary:hover{background:var(--azul-med)}
+  .btn-primary:disabled{background:#ccc;border-color:#ccc;cursor:not-allowed;opacity:0.6}
+  .btn-secondary{background:var(--verde-claro);color:var(--verde);border-color:var(--verde-borde);font-weight:500}
+  .btn-secondary:hover{background:var(--verde-borde)}
+
+  .alert{padding:10px 14px;border-radius:var(--radio);font-size:13px;margin-bottom:12px;line-height:1.5}
+  .alert-info{background:var(--azul-claro);border:1px solid var(--azul-borde);color:var(--azul-med)}
+  .alert-warning{background:var(--ambar-claro);border:1px solid var(--ambar-borde);color:var(--ambar)}
+
+  .divider{border:none;border-top:1px solid var(--gris-borde);margin:1.25rem 0}
+
+  .ejemplo-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--azul-med);padding:8px 12px;background:var(--azul-claro);border:1px solid var(--azul-borde);border-radius:var(--radio)}
+  .ejemplo-toggle:hover{background:#d8eaf8}
+  .ejemplo-arrow{transition:transform 0.2s;font-size:10px;margin-left:auto}
+  .ejemplo-toggle.open .ejemplo-arrow{transform:rotate(90deg)}
+  .ejemplo-box{display:none;background:var(--azul-claro);border:1px solid var(--azul-borde);border-top:none;border-radius:0 0 var(--radio) var(--radio);padding:14px;margin-bottom:14px;font-size:12px;color:var(--gris-oscuro);line-height:1.6}
+  .ejemplo-box.open{display:block}
+  .ej-table{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0}
+  .ej-table th{background:var(--azul);color:#fff;padding:6px 10px;font-weight:500;text-align:left}
+  .ej-table td{padding:6px 10px;border-bottom:1px solid var(--azul-borde)}
+
+  .toast{position:fixed;bottom:20px;right:20px;background:#fff;border-radius:8px;padding:12px 16px;box-shadow:0 4px 12px rgba(0,0,0,0.15);font-size:13px;max-width:300px;animation:slideIn 0.3s ease;z-index:9999}
+  .toast.success{border-left:4px solid var(--verde);color:var(--verde)}
+  .toast.error{border-left:4px solid var(--rojo);color:var(--rojo)}
+  .toast.info{border-left:4px solid var(--azul);color:var(--azul)}
+  .toast.warning{border-left:4px solid var(--ambar);color:var(--ambar)}
+  @keyframes slideIn{from{transform:translateX(400px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+  @media(max-width:640px){
+    .main{padding:0.75rem 0.75rem 3rem}
+    .card{padding:1rem}
+    .crit-catalog{grid-template-columns:1fr}
+    .grid2,.grid3{grid-template-columns:1fr}
+    .int-header{display:none}
+    .int-row{grid-template-columns:1fr;gap:6px;padding:10px;background:var(--gris-claro);border-radius:var(--radio);border:1px solid var(--gris-borde);margin-bottom:8px}
+    .header{flex-direction:column;gap:1rem;padding:1.25rem 1rem 0.75rem}
+    .header-title{font-size:18px}
+    .stepper{padding:0 0.5rem}
+    .step-btn{min-width:52px;padding:10px 4px 8px;font-size:10px}
+    .eval-table-wrap{display:none}
+    .eval-card-wrap{display:block}
+    .nav-row{gap:8px;flex-wrap:wrap}
+    .nav-row .btn{flex:1;min-width:120px}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-content">
+    <div class="header-eyebrow">Herramienta de apoyo al proceso creativo</div>
+    <div class="header-title">Matriz de Viabilidad Corporativa</div>
+    <div class="header-sub">De la divergencia a la convergencia · Selección de soluciones</div>
+  </div>
+  <div class="header-actions">
+    <span class="status-indicator" id="save-status">Sin guardar</span>
+    <button class="btn-header" onclick="resetFormulario()">Limpiar</button>
+  </div>
+</div>
+
+<div class="stepper" id="stepper">
+  <button class="step-btn active" onclick="goStep(1)"><span class="step-num">1</span>Reto</button>
+  <button class="step-btn" onclick="goStep(2)"><span class="step-num">2</span>Criterios</button>
+  <button class="step-btn" onclick="goStep(3)"><span class="step-num">3</span>Evaluación</button>
+  <button class="step-btn" onclick="goStep(4)"><span class="step-num">4</span>Decisión</button>
+  <button class="step-btn" onclick="goStep(5)"><span class="step-num">5</span>Integración</button>
+  <button class="step-btn" onclick="goStep(6)"><span class="step-num">6</span>Pitch</button>
+</div>
+
+<div class="main">
+<div class="panel active" id="panel1">
+  <div class="card">
+    <div class="card-title">Definición del reto creativo</div>
+    <div class="field">
+      <label class="lbl required">Problema organizacional</label>
+      <textarea id="problema" placeholder="Describe el problema central..." oninput="autoSave()"></textarea>
+      <div class="field-error">Requerido</div>
+    </div>
+    <div class="field">
+      <label class="lbl required">Objetivo de la solución</label>
+      <textarea id="objetivo" placeholder="¿Qué resultado esperamos?" oninput="autoSave()"></textarea>
+      <div class="field-error">Requerido</div>
+    </div>
+    <hr class="divider">
+    <div class="card-title">Ideas finalistas</div>
+    <div class="grid3">
+      <div class="field">
+        <label class="lbl"><span class="idea-badge badge-a">A</span> Idea</label>
+        <input type="text" id="ideaA" placeholder="Nombre breve" oninput="autoSave()">
+      </div>
+      <div class="field">
+        <label class="lbl"><span class="idea-badge badge-b">B</span> Idea</label>
+        <input type="text" id="ideaB" placeholder="Nombre breve" oninput="autoSave()">
+      </div>
+      <div class="field">
+        <label class="lbl"><span class="idea-badge badge-c">C</span> Idea</label>
+        <input type="text" id="ideaC" placeholder="Nombre breve" oninput="autoSave()">
+      </div>
+    </div>
+  </div>
+  <div class="nav-row"><span></span><button class="btn btn-primary" onclick="validarYavanzar(1,2)">Siguiente →</button></div>
+</div>
+
+<div class="panel" id="panel2">
+  <div class="card">
+    <div class="card-title">Criterios de evaluación</div>
+    <div class="alert alert-info">Selecciona 2-4 criterios y asigna pesos que sumen 100%</div>
+    <div class="crit-catalog" id="crit-catalog"></div>
+    <div id="selected-section" style="display:none">
+      <hr class="divider">
+      <div class="card-title">Criterios seleccionados - Pesos</div>
+      <div class="crit-selected-list" id="crit-selected-list"></div>
+      <span id="peso-feedback" class="peso-feedback peso-err">Total: 0%</span>
+    </div>
+  </div>
+  <div class="nav-row">
+    <button class="btn" onclick="goStep(1)">← Anterior</button>
+    <button class="btn btn-primary" id="btn-step2-next" onclick="validarYavanzar(2,3)" disabled>Siguiente →</button>
+  </div>
+</div>
+
+<div class="panel" id="panel3">
+  <div class="card">
+    <div class="card-title">Evaluación ponderada</div>
+    <div class="eval-intro">Cada idea recibe 1-5 en cada criterio, multiplicado por su peso.</div>
+    <button class="ejemplo-toggle" id="ejemplo-btn" onclick="toggleEjemplo()">▶ <span class="ejemplo-arrow">▶</span> Ver ejemplo</button>
+    <div class="ejemplo-box" id="ejemplo-box">
+      <p>Criterios: Impacto (50%), Viabilidad (30%), Costo (20%)</p>
+      <table class="ej-table">
+        <tr><th>Idea</th><th>Impacto</th><th>Viabilidad</th><th>Costo</th><th>Total</th></tr>
+        <tr><td>A</td><td>4 → 2.00</td><td>5 → 1.50</td><td>5 → 1.00</td><td><strong>4.50</strong></td></tr>
+      </table>
+    </div>
+    <div class="scale-legend">
+      <span class="scale-chip sc1">1 Muy bajo</span><span class="scale-chip sc2">2 Bajo</span><span class="scale-chip sc3">3 Medio</span>
+      <span class="scale-chip sc4">4 Alto</span><span class="scale-chip sc5">5 Muy alto</span>
+    </div>
+    <div class="eval-table-wrap" style="overflow-x:auto">
+      <table class="eval-table" id="eval-table"><thead><tr id="eval-thead"></tr></thead><tbody id="eval-tbody"></tbody></table>
+    </div>
+    <div class="eval-card-wrap" id="eval-card-wrap"></div>
+    <div id="resultado-visual"></div>
+  </div>
+  <div class="nav-row">
+    <button class="btn" onclick="goStep(2)">← Anterior</button>
+    <button class="btn btn-primary" onclick="goStep(4)">Siguiente →</button>
+  </div>
+</div>
+
+<div class="panel" id="panel4">
+  <div class="card">
+    <div class="card-title">Decisión cualitativa</div>
+    <div class="field">
+      <label class="lbl required">Idea seleccionada</label>
+      <input type="text" id="seleccionada" placeholder="Nombre" oninput="autoSave()">
+      <div class="field-error">Requerido</div>
+    </div>
+    <div class="field">
+      <label class="lbl required">Genera valor porque…</label>
+      <textarea id="valor" placeholder="Beneficios" oninput="autoSave()"></textarea>
+      <div class="field-error">Requerido</div>
+    </div>
+    <div class="field">
+      <label class="lbl required">Es viable porque…</label>
+      <textarea id="viable" placeholder="Factibilidad" oninput="autoSave()"></textarea>
+      <div class="field-error">Requerido</div>
+    </div>
+    <div class="field">
+      <label class="lbl required">Responde al problema porque…</label>
+      <textarea id="responde" placeholder="Conexión" oninput="autoSave()"></textarea>
+      <div class="field-error">Requerido</div>
+    </div>
+  </div>
+  <div class="nav-row">
+    <button class="btn" onclick="goStep(3)">← Anterior</button>
+    <button class="btn btn-primary" onclick="validarYavanzar(4,5)">Siguiente →</button>
+  </div>
+</div>
+
+<div class="panel" id="panel5">
+  <div class="card">
+    <div class="card-title">Integración creativa</div>
+    <div class="int-header"><span>Idea</span><span>Elemento</span><span>Integración</span></div>
+    <div id="integracion-wrap"></div>
+  </div>
+  <div class="nav-row">
+    <button class="btn" onclick="goStep(4)">← Anterior</button>
+    <button class="btn btn-primary" onclick="goStep(6)">Siguiente →</button>
+  </div>
+</div>
+
+<div class="panel" id="panel6">
+  <div class="card">
+    <div class="card-title">Pitch ejecutivo</div>
+    <div class="pitch-block">
+      <div class="pitch-label">① Problema</div>
+      <textarea id="p-problema" placeholder="Enuncia el problema" oninput="autoSave()"></textarea>
+    </div>
+    <div class="pitch-block">
+      <div class="pitch-label">② Solución</div>
+      <textarea id="p-solucion" placeholder="Describe la propuesta" oninput="autoSave()"></textarea>
+    </div>
+    <div class="pitch-block">
+      <div class="pitch-label">③ Valor</div>
+      <textarea id="p-valor" placeholder="Beneficios medibles" oninput="autoSave()"></textarea>
+    </div>
+    <div class="pitch-block">
+      <div class="pitch-label">④ Riesgo</div>
+      <textarea id="p-riesgo" placeholder="Riesgo y solución" oninput="autoSave()"></textarea>
+    </div>
+    <hr class="divider">
+    <div class="card-title">Reflexión final</div>
+    <textarea id="reflexion" style="min-height:80px" placeholder="Aprendizajes..." oninput="autoSave()"></textarea>
+    <hr class="divider">
+    <div class="card-title">Autoevaluación</div>
+    <div id="autoeval-wrap"></div>
+  </div>
+  <div class="nav-row">
+    <button class="btn" onclick="goStep(5)">← Anterior</button>
+    <button class="btn btn-secondary" onclick="exportarPDF()">📄 PDF</button>
+    <button class="btn btn-primary" onclick="exportarResumen()">📥 TXT</button>
+  </div>
+</div>
+</div>
+
+<script>
+const CRITERIOS_CATALOGO = [
+  {id:'impacto',nombre:'Impacto en resultados',desc:'Mejora KPIs clave'},
+  {id:'viabilidad',nombre:'Viabilidad',desc:'Factible con recursos'},
+  {id:'costo',nombre:'Eficiencia de costos',desc:'Inversión justificada'},
+  {id:'aceptacion',nombre:'Aceptación organizacional',desc:'Apoyo de personas'},
+  {id:'tiempo',nombre:'Velocidad',desc:'Rápida implementación'},
+  {id:'innovacion',nombre:'Innovación',desc:'Novedad y diferenciación'},
+  {id:'riesgo',nombre:'Gestión del riesgo',desc:'Riesgo aceptable'},
+  {id:'sostenibilidad',nombre:'Sostenibilidad',desc:'Mantiene en el tiempo'}
+];
+
+const AUTOEVALS = [
+  {id:'ae-analisis',label:'Análisis de criterios'},
+  {id:'ae-decision',label:'Calidad de decisión'},
+  {id:'ae-estrategia',label:'Pensamiento estratégico'},
+  {id:'ae-pitch',label:'Capacidad de pitch'},
+  {id:'ae-colaboracion',label:'Trabajo en equipo'}
+];
+
+let selectedCrits = [], currentStep = 1, autoSaveTimeout;
+const STORAGE_KEY = 'matriz_viabilidad_data';
+const IDEAS = ['A','B','C'];
+
+window.addEventListener('DOMContentLoaded', ()=>{
+  buildCatalogo();
+  buildAutoevals();
+  cargarDatos();
+});
+
+function goStep(n){
+  document.getElementById('panel'+currentStep).classList.remove('active');
+  document.getElementById('panel'+n).classList.add('active');
+  document.querySelectorAll('.step-btn').forEach((b,i)=>{
+    b.classList.remove('active','done');
+    if(i+1<n) b.classList.add('done');
+    else if(i+1===n) b.classList.add('active');
+  });
+  currentStep = n;
+  if(n===3) buildEvalTable();
+  if(n===5) buildIntegracion();
+  window.scrollTo(0,0);
+}
+
+function validarYavanzar(paso, siguiente){
+  if(validarPaso(paso)) goStep(siguiente);
+}
+
+function validarPaso(paso){
+  const campos = {1:['problema','objetivo','ideaA','ideaB','ideaC'],4:['seleccionada','valor','viable','responde']}[paso]||[];
+  let ok = true;
+  campos.forEach(id=>{
+    const el = document.getElementById(id);
+    if(!el.value.trim()){
+      el.closest('.field').classList.add('has-error');
+      ok = false;
+    } else {
+      el.closest('.field').classList.remove('has-error');
+    }
+  });
+  
+  if(paso===2){
+    const sum = selectedCrits.reduce((a,c)=>a+(parseFloat(c.peso)||0),0);
+    if(Math.abs(sum-100)>0.01){
+      mostrarNotificacion('Pesos deben sumar 100%','error');
+      return false;
+    }
+    if(selectedCrits.length<2){
+      mostrarNotificacion('Mínimo 2 criterios','error');
+      return false;
+    }
+  }
+  
+  if(!ok) mostrarNotificacion('Completa campos obligatorios','error');
+  return ok;
+}
+
+function buildCatalogo(){
+  const el = document.getElementById('crit-catalog');
+  CRITERIOS_CATALOGO.forEach(c=>{
+    const div = document.createElement('div');
+    div.className='crit-chip';
+    div.id='chip-'+c.id;
+    div.innerHTML=`<div class="crit-chip-name">${c.nombre}</div><div class="crit-chip-desc">${c.desc}</div>`;
+    div.onclick=()=>toggleCrit(c);
+    el.appendChild(div);
+  });
+}
+
+function toggleCrit(c){
+  const idx = selectedCrits.findIndex(x=>x.id===c.id);
+  if(idx>=0){
+    selectedCrits.splice(idx,1);
+    document.getElementById('chip-'+c.id).classList.remove('selected');
+  } else {
+    if(selectedCrits.length>=4){
+      mostrarNotificacion('Máximo 4 criterios','warning');
+      return;
+    }
+    selectedCrits.push({...c,peso:''});
+    document.getElementById('chip-'+c.id).classList.add('selected');
+  }
+  renderSelectedCrits();
+  autoSave();
+}
+
+function renderSelectedCrits(){
+  const sec = document.getElementById('selected-section');
+  const list = document.getElementById('crit-selected-list');
+  list.innerHTML='';
+  if(!selectedCrits.length){sec.style.display='none';return;}
+  sec.style.display='block';
+  selectedCrits.forEach(c=>{
+    const div=document.createElement('div');
+    div.className='crit-selected-item';
+    div.innerHTML=`<span class="crit-name-tag">${c.nombre}</span><input type="number" class="peso-input" id="peso-${c.id}" min="0" max="100" value="${c.peso}" oninput="updatePeso('${c.id}',this.value)"><button class="crit-remove" onclick="removeCrit('${c.id}')">✕</button>`;
+    list.appendChild(div);
+  });
+  updatePesoDisplay();
+}
+
+function updatePeso(id,val){
+  const c=selectedCrits.find(x=>x.id===id);
+  if(c) c.peso=val;
+  updatePesoDisplay();
+  const sum = selectedCrits.reduce((a,c)=>a+(parseFloat(c.peso)||0),0);
+  document.getElementById('btn-step2-next').disabled = Math.abs(sum-100)>0.01;
+  autoSave();
+}
+
+function removeCrit(id){
+  selectedCrits=selectedCrits.filter(x=>x.id!==id);
+  document.getElementById('chip-'+id)?.classList.remove('selected');
+  renderSelectedCrits();
+  autoSave();
+}
+
+function updatePesoDisplay(){
+  const sum=selectedCrits.reduce((a,c)=>a+(parseFloat(c.peso)||0),0);
+  const r=Math.round(sum*10)/10;
+  const el=document.getElementById('peso-feedback');
+  el.textContent='Total: '+r+'%';
+  el.className='peso-feedback '+(Math.abs(r-100)<0.01?'peso-ok':'peso-err');
+}
+
+function toggleEjemplo(){
+  document.getElementById('ejemplo-box').classList.toggle('open');
+  document.getElementById('ejemplo-btn').classList.toggle('open');
+}
+
+function getIdeas(){
+  return IDEAS.map(k=>({key:k,nombre:(document.getElementById('idea'+k)?.value||'Idea '+k).trim()||'Idea '+k}));
+}
+
+function buildEvalTable(){
+  const thead=document.getElementById('eval-thead');
+  const tbody=document.getElementById('eval-tbody');
+  const cards=document.getElementById('eval-card-wrap');
+  const savedScores={...getStoredScores(),...collectScoreValues()};
+  thead.innerHTML=''; tbody.innerHTML=''; cards.innerHTML='';
+  if(!selectedCrits.length){
+    document.getElementById('eval-table').style.display='none';
+    cards.innerHTML='';
+    document.getElementById('resultado-visual').innerHTML='<div class="alert alert-warning">Selecciona criterios en paso 2</div>';
+    return;
+  }
+  document.getElementById('eval-table').style.display='table';
+  const ideas=getIdeas();
+
+  const th0=document.createElement('th');th0.textContent='Ideas';thead.appendChild(th0);
+  selectedCrits.forEach(c=>{
+    const th=document.createElement('th');
+    th.innerHTML=`${c.nombre}<br><span style="font-size:10px">${parseFloat(c.peso)||0}%</span>`;
+    thead.appendChild(th);
+  });
+  const thf=document.createElement('th');thf.textContent='Total';thf.style.textAlign='center';thead.appendChild(thf);
+
+  ideas.forEach((idea,ii)=>{
+    const tr=document.createElement('tr');
+    const td0=document.createElement('td');
+    const badges=['badge-a','badge-b','badge-c'];
+    td0.innerHTML=`<span class="idea-badge ${badges[ii]}">${idea.key}</span>${idea.nombre}`;
+    tr.appendChild(td0);
+    selectedCrits.forEach(c=>{
+      const td=document.createElement('td');
+      const sel=createScoreSelect(idea.key,c.id,'table',savedScores[idea.key]?.[c.id]||'0');
+      td.appendChild(sel);
+      tr.appendChild(td);
+    });
+    const tdf=document.createElement('td');
+    tdf.className='final-cell';
+    tdf.id='final-'+idea.key;
+    tdf.textContent='—';
+    tr.appendChild(tdf);
+    tbody.appendChild(tr);
+  });
+
+  ideas.forEach((idea,ii)=>{
+    const card=document.createElement('div');
+    card.className='eval-card';
+    const badges=['badge-a','badge-b','badge-c'];
+    let html=`<div class="eval-card-title"><span class="idea-badge ${badges[ii]}">${idea.key}</span>${idea.nombre}</div>`;
+    selectedCrits.forEach(c=>{
+      html+=`<div class="eval-card-row"><div class="eval-card-crit">${c.nombre}<br><span>${parseFloat(c.peso)||0}%</span></div><div id="card-slot-${idea.key}-${c.id}"></div></div>`;
+    });
+    html+=`<div class="eval-card-total"><span>Total</span><span id="final-card-${idea.key}">—</span></div>`;
+    card.innerHTML=html;
+    cards.appendChild(card);
+    selectedCrits.forEach(c=>{
+      document.getElementById('card-slot-'+idea.key+'-'+c.id).appendChild(createScoreSelect(idea.key,c.id,'card',savedScores[idea.key]?.[c.id]||'0'));
+    });
+  });
+
+  calcScores();
+}
+
+function createScoreSelect(ideaKey,critId,variant,value){
+  const sel=document.createElement('select');
+  sel.className='score-sel';
+  sel.id='score-'+variant+'-'+ideaKey+'-'+critId;
+  sel.dataset.score=ideaKey+'-'+critId;
+  sel.innerHTML='<option value="0">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>';
+  sel.value=value||'0';
+  sel.addEventListener('change',()=>syncScore(ideaKey,critId,sel.value));
+  return sel;
+}
+
+function syncScore(ideaKey,critId,value){
+  document.querySelectorAll('[data-score="'+ideaKey+'-'+critId+'"]').forEach(el=>{el.value=value;});
+  calcScores();
+  autoSave();
+}
+
+function getStoredScores(){
+  try{
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}').scores||{};
+  }catch(e){
+    return {};
+  }
+}
+
+function collectScoreValues(){
+  const scores={};
+  document.querySelectorAll('[data-score]').forEach(el=>{
+    const [ideaKey,critId]=el.dataset.score.split('-');
+    scores[ideaKey]=scores[ideaKey]||{};
+    scores[ideaKey][critId]=el.value||'0';
+  });
+  return scores;
+}
+
+function getScoreValue(ideaKey,critId){
+  const el=document.querySelector('[data-score="'+ideaKey+'-'+critId+'"]');
+  return parseFloat(el?.value||0);
+}
+
+function calcScores(){
+  const ideas=getIdeas();
+  const scores={};
+  ideas.forEach(idea=>{
+    let total=0,allFilled=true;
+    selectedCrits.forEach(c=>{
+      const v=getScoreValue(idea.key,c.id);
+      if(!v) allFilled=false;
+      total+=v*(parseFloat(c.peso)||0)/100;
+    });
+    const r=Math.round(total*100)/100;
+    scores[idea.key]=allFilled?r:null;
+    const el=document.getElementById('final-'+idea.key);
+    if(el) el.textContent=allFilled?r.toFixed(2):'—';
+    const cardEl=document.getElementById('final-card-'+idea.key);
+    if(cardEl) cardEl.textContent=allFilled?r.toFixed(2):'—';
+  });
+  renderResultado(scores,ideas);
+}
+
+function renderResultado(scores,ideas){
+  const el=document.getElementById('resultado-visual');
+  const valid=ideas.filter(i=>scores[i.key]!==null);
+  if(!valid.length){el.innerHTML='';return;}
+  const maxS=Math.max(...valid.map(i=>scores[i.key]));
+  const colors=['bar-col-a','bar-col-b','bar-col-c'];
+  const badges=['badge-a','badge-b','badge-c'];
+  let html='<div style="border-top:1px solid var(--gris-borde);padding-top:14px;margin-top:14px"><div style="font-size:12px;font-weight:600;margin-bottom:10px">RESULTADOS</div>';
+  ideas.forEach((idea,ii)=>{
+    if(scores[idea.key]===null) return;
+    const s=scores[idea.key];
+    const pct=Math.round((s/5)*100);
+    html+=`<div class="result-row"><div class="result-label"><span class="idea-badge ${badges[ii]}">${idea.key}</span>${idea.nombre}${s===maxS?'<span class="winner-badge">✓</span>':''}</div><div class="result-bar-bg"><div class="result-bar ${colors[ii]}" style="width:${pct}%"></div></div><div class="result-score">${s.toFixed(2)}</div></div>`;
+  });
+  html+='</div>';
+  el.innerHTML=html;
+}
+
+function buildIntegracion(){
+  const ideas=getIdeas();
+  const w=document.getElementById('integracion-wrap');
+  w.innerHTML='';
+  ideas.forEach((idea,i)=>{
+    const badges=['badge-a','badge-b','badge-c'];
+    const row=document.createElement('div');
+    row.className='int-row';
+    row.innerHTML=`<div class="int-idea-name"><span class="idea-badge ${badges[IDEAS.indexOf(idea.key)]}">${idea.key}</span>${idea.nombre}</div><input type="text" placeholder="Elemento" id="int-elem-${idea.key}" oninput="autoSave()"><input type="text" placeholder="Cómo se integra" id="int-integ-${idea.key}" oninput="autoSave()">`;
+    w.appendChild(row);
+  });
+}
+
+function buildAutoevals(){
+  const w=document.getElementById('autoeval-wrap');
+  AUTOEVALS.forEach(ae=>{
+    const row=document.createElement('div');
+    row.className='ae-row';
+    row.innerHTML=`<div class="ae-label">${ae.label}</div><div class="stars" id="${ae.id}">${[1,2,3,4,5].map(n=>`<span class="star" data-v="${n}" onclick="setStar('${ae.id}',${n})">★</span>`).join('')}</div>`;
+    w.appendChild(row);
+  });
+}
+
+function setStar(id,val){
+  document.getElementById(id).querySelectorAll('.star').forEach(s=>{
+    s.classList.toggle('on',parseInt(s.dataset.v)<=val);
+  });
+  autoSave();
+}
+
+function exportarPDF(){
+  if(typeof html2pdf==='undefined'){
+    mostrarNotificacion('No se pudo cargar el generador PDF. Exporta TXT como respaldo.','error');
+    return;
+  }
+  const element=document.querySelector('.main');
+  const isMobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||window.innerWidth<=640;
+  if(isMobile) mostrarNotificacion('En móvil el PDF puede tardar. Si falla, usa TXT como respaldo.','warning');
+  html2pdf().set({margin:10,filename:'matriz_viabilidad.pdf',image:{type:'jpeg',quality:0.95},html2canvas:{scale:isMobile?1:2},jsPDF:{orientation:'portrait',unit:'mm',format:'a4'}}).from(element).save().then(()=>{
+    mostrarNotificacion('PDF exportado','success');
+  }).catch(()=>{
+    mostrarNotificacion('PDF no generado. Usa TXT como respaldo.','error');
+  });
+}
+
+function exportarResumen(){
+  guardarDatos();
+  const report=getScoreReport();
+  const lines=[
+    'MATRIZ DE VIABILIDAD',
+    'Fecha: '+new Date().toLocaleString('es-ES'),
+    '',
+    '1. PROBLEMA Y OBJETIVO',
+    'Problema: '+fieldValue('problema'),
+    'Objetivo: '+fieldValue('objetivo'),
+    '',
+    '2. IDEAS EVALUADAS',
+    ...getIdeas().map(i=>`Idea ${i.key}: ${i.nombre}`),
+    '',
+    '3. CRITERIOS Y PESOS',
+    ...(selectedCrits.length?selectedCrits.map(c=>`- ${c.nombre} (${parseFloat(c.peso)||0}%): ${c.desc||''}`):['No se registraron criterios.']),
+    '',
+    '4. PUNTAJES PONDERADOS',
+    ...report.lines,
+    '',
+    '5. DECISIÓN CUALITATIVA',
+    'Idea seleccionada: '+fieldValue('seleccionada'),
+    'Genera valor porque: '+fieldValue('valor'),
+    'Es viable porque: '+fieldValue('viable'),
+    'Responde al problema porque: '+fieldValue('responde'),
+    '',
+    '6. PITCH EJECUTIVO',
+    'Problema: '+fieldValue('p-problema'),
+    'Solución: '+fieldValue('p-solucion'),
+    'Valor: '+fieldValue('p-valor'),
+    'Riesgo y mitigación: '+fieldValue('p-riesgo'),
+    '',
+    '7. REFLEXIÓN FINAL',
+    fieldValue('reflexion')||'Sin reflexión registrada.'
+  ];
+  const blob=new Blob([lines.join('\n')],{type:'text/plain'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='matriz_viabilidad.txt';
+  a.click();
+  mostrarNotificacion('TXT exportado','success');
+}
+
+function fieldValue(id){
+  return (document.getElementById(id)?.value||'').trim();
+}
+
+function getScoreReport(){
+  const storedScores={...getStoredScores(),...collectScoreValues()};
+  const rows=getIdeas().map(idea=>{
+    let total=0,complete=true;
+    const details=selectedCrits.map(c=>{
+      const raw=parseFloat(storedScores[idea.key]?.[c.id]||0);
+      if(!raw) complete=false;
+      const weighted=raw*(parseFloat(c.peso)||0)/100;
+      total+=weighted;
+      return `${c.nombre}: ${raw||'-'} (${weighted.toFixed(2)})`;
+    });
+    return {idea,total,complete,details};
+  });
+  const completeRows=rows.filter(r=>r.complete).sort((a,b)=>b.total-a.total);
+  const lines=[];
+  rows.forEach(r=>{
+    lines.push(`Idea ${r.idea.key} - ${r.idea.nombre}`);
+    lines.push('  '+(r.details.length?r.details.join(' | '):'Sin criterios.'));
+    lines.push('  Total: '+(r.complete?r.total.toFixed(2):'incompleto'));
+  });
+  if(completeRows.length){
+    lines.push('');
+    lines.push('Ranking: '+completeRows.map((r,i)=>`${i+1}. Idea ${r.idea.key} (${r.total.toFixed(2)})`).join(' / '));
+  }
+  return {rows,lines};
+}
+
+function autoSave(){
+  clearTimeout(autoSaveTimeout);
+  autoSaveTimeout=setTimeout(guardarDatos,500);
+  document.getElementById('save-status').textContent='Guardando...';
+}
+
+function guardarDatos(){
+  const datos={problema:document.getElementById('problema').value,objetivo:document.getElementById('objetivo').value,ideaA:document.getElementById('ideaA').value,ideaB:document.getElementById('ideaB').value,ideaC:document.getElementById('ideaC').value,criterios:selectedCrits,scores:{...getStoredScores(),...collectScoreValues()},seleccionada:document.getElementById('seleccionada').value,valor:document.getElementById('valor').value,viable:document.getElementById('viable').value,responde:document.getElementById('responde').value,'p-problema':document.getElementById('p-problema').value,'p-solucion':document.getElementById('p-solucion').value,'p-valor':document.getElementById('p-valor').value,'p-riesgo':document.getElementById('p-riesgo').value,reflexion:document.getElementById('reflexion').value};
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(datos));
+  document.getElementById('save-status').textContent='✓ Guardado';
+}
+
+function cargarDatos(){
+  const stored=localStorage.getItem(STORAGE_KEY);
+  if(!stored) return;
+  try{
+    const datos=JSON.parse(stored);
+    document.getElementById('problema').value=datos.problema||'';
+    document.getElementById('objetivo').value=datos.objetivo||'';
+    document.getElementById('ideaA').value=datos.ideaA||'';
+    document.getElementById('ideaB').value=datos.ideaB||'';
+    document.getElementById('ideaC').value=datos.ideaC||'';
+    ['seleccionada','valor','viable','responde','p-problema','p-solucion','p-valor','p-riesgo','reflexion'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el) el.value=datos[id]||'';
+    });
+    if(datos.criterios&&datos.criterios.length>0){
+      selectedCrits=datos.criterios;
+      datos.criterios.forEach(c=>{
+        const chip=document.getElementById('chip-'+c.id);
+        if(chip) chip.classList.add('selected');
+      });
+      renderSelectedCrits();
+    }
+    if(currentStep===3) buildEvalTable();
+    mostrarNotificacion('Datos restaurados','info');
+  }catch(e){console.error(e);}
+}
+
+function resetFormulario(){
+  if(confirm('¿Limpiar todos los datos?')){
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+}
+
+function mostrarNotificacion(msg,tipo='info'){
+  const toast=document.createElement('div');
+  toast.className='toast '+tipo;
+  toast.textContent=msg;
+  document.body.appendChild(toast);
+  setTimeout(()=>toast.remove(),3000);
+}
+</script>
+</body>
+</html>
